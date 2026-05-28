@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Video Downloader</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <main class="page">
+    <div class="card">
+      <div class="brand">Rahul's Downloader</div>
+      <h1>Video Downloader</h1>
+      <p>Paste a YouTube or Instagram video link, then choose the quality before download.</p>
+      {% if error %}
+      <div class="alert error">{{ error }}</div>
+      {% endif %}
+      <form id="download-form" action="{{ url_for('prepare') }}" method="get">
+        <label for="video-url">Video URL</label>
+        <input id="video-url" name="url" type="url" placeholder="https://www.youtube.com/watch?v=..." required />
+        <button type="submit">Continue</button>
+      </form>
+      <p class="note">Supported: YouTube and Instagram video URLs only.</p>
+    </div>
+  </main>
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Choose Quality & Download</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <main class="page">
+    <div class="card">
+      <div class="brand">Rahul's Downloader</div>
+      <h1>Choose download quality</h1>
+      <p>Video: <strong>{{ filename }}</strong></p>
+      <form id="download-form" action="{{ download_url }}" method="get" target="download_frame">
+        <input type="hidden" name="url" value="{{ request.args.get('url') }}" />
+        <input type="hidden" name="download_id" value="{{ progress_id }}" />
+        <label for="format-id">Select quality</label>
+        <select id="format-id" name="format_id" required>
+          {% for option in formats %}
+          <option value="{{ option.id }}">{{ option.label }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit">Start Download</button>
+      </form>
+
+      <div id="progress-panel" class="progress-panel hidden">
+        <div class="progress-label">Download progress</div>
+        <div class="progress-bar-background">
+          <div id="progress-bar" class="progress-bar"></div>
+        </div>
+        <div class="progress-meta">
+          <span id="percent-text">0%</span>
+          <span id="speed-text">0B/s</span>
+          <span id="eta-text">ETA --:--</span>
+        </div>
+        <div id="status-text" class="status-text">Waiting to start</div>
+      </div>
+
+      <p class="note">If the file does not download automatically, try again or choose another quality.</p>
+      <iframe name="download_frame" style="display:none;"></iframe>
+    </div>
+  </main>
+  <script>
+    const form = document.getElementById('download-form');
+    const progressPanel = document.getElementById('progress-panel');
+    const progressBar = document.getElementById('progress-bar');
+    const percentText = document.getElementById('percent-text');
+    const speedText = document.getElementById('speed-text');
+    const etaText = document.getElementById('eta-text');
+    const statusText = document.getElementById('status-text');
+    const downloadId = "{{ progress_id }}";
+
+    let polling = null;
+
+    function updateProgress(data) {
+      const percent = data.percent || 0;
+      progressBar.style.width = `${percent}%`;
+      percentText.textContent = `${Math.round(percent)}%`;
+      speedText.textContent = data.speed || "0B/s";
+      etaText.textContent = `ETA ${data.eta || "--:--"}`;
+      statusText.textContent = data.message || data.status || "Preparing";
+    }
+
+    function pollProgress() {
+      fetch(`/download_status/${downloadId}`)
+        .then((response) => response.json())
+        .then((data) => {
+          if (data.error) {
+            statusText.textContent = data.error;
+            return;
+          }
+          updateProgress(data);
+          if (data.status !== "completed") {
+            polling = setTimeout(pollProgress, 1000);
+          }
+        })
+        .catch(() => {
+          statusText.textContent = "Unable to load progress.";
+        });
+    }
+
+    form.addEventListener('submit', () => {
+      progressPanel.classList.remove('hidden');
+      setTimeout(pollProgress, 500);
+    });
+  </script>
+</body>
+</html>
